@@ -159,3 +159,11 @@ test('rejects missing tokens, bad origins, big and broken bodies', async () => {
   assert.equal(status, 429);
   assert.equal((await post(`/mcp/${TOKEN}`, {}, init)).status, 200, 'the real token still works');
 });
+
+test('serves the logo as a favicon without a token', async () => {
+  for (const [path, type] of [['/', 'text/html'], ['/favicon.ico', 'image/x-icon'], ['/favicon.png', 'image/png']] as const) {
+    const res = await fetch(base + path);
+    assert.equal(res.status, 200, path);
+    assert.ok(res.headers.get('content-type')!.startsWith(type), path);
+  }
+});

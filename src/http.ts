@@ -3,10 +3,16 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { Config } from './config.js';
+import { FAVICON_ICO, FAVICON_PNG, HOME_PAGE } from './favicon.js';
 import { buildServer } from './server.js';
 import type { YouTubeClient } from './youtube.js';
 
 const MAX_BODY = 256 * 1024;
+const PUBLIC_FILES = new Map<string, [type: string, body: Buffer | string]>([
+  ['/', ['text/html; charset=utf-8', HOME_PAGE]],
+  ['/favicon.ico', ['image/x-icon', FAVICON_ICO]],
+  ['/favicon.png', ['image/png', FAVICON_PNG]],
+]);
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
 function limiter(max: number, windowMs = 60_000) {
@@ -52,6 +58,12 @@ export function createHttpServer(config: Config, yt: YouTubeClient): Server {
   async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = (req.url ?? '/').split('?')[0]!;
     if (path === '/health') return send(res, 200, { ok: true });
+    const file = PUBLIC_FILES.get(path);
+    if (file && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(200, { 'content-type': file[0], 'cache-control': 'public, max-age=3600' });
+      res.end(file[1]);
+      return;
+    }
     const match = /^\/mcp(?:\/([^/]+))?\/?$/.exec(path);
     if (!match) return send(res, 404, { error: 'Not found' });
 
