@@ -66,6 +66,7 @@ test('channel tools use no search calls', async () => {
   assert.equal(outliers.outliers.length, 2);
   assert.equal(outliers.outliers[0].id.slice(1), videoId('A', 3).slice(1));
   assert.equal((await call('find_channels', { query: '@chanc' })).used_search, false);
+  assert.equal((await call('find_channels', { query: 'https://m.youtube.com/@chanc' })).used_search, false);
   assert.equal(quota.status().search_calls.used, before);
 });
 
@@ -89,6 +90,7 @@ test('search tools, caching and batching', async () => {
   await call('search_videos', args);
   assert.equal(quota.status().search_calls.used, start + 1, 'repeat search is cached');
   assert.equal((await call('find_channels', { query: 'bread baking' })).channels.length, 3);
+  assert.ok((await call('search_videos', { query: 'sourdough', length: 'shorts', limit: 2 })).videos.length > 2, 'no Shorts are dropped from a page');
 
   const research = await call('keyword_research', { keyword: 'Sourdough Bread' });
   for (const key of ['competition_score_estimate', 'demand_signal_estimate', 'opportunity_score_estimate']) {

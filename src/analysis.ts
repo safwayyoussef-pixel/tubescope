@@ -134,8 +134,9 @@ export function scoreTitle(title: string, keyword: string, top: Video[]) {
 
   let keywordPoints: number;
   if (containsPhrase(title, keyword)) {
-    const at = title.toLowerCase().indexOf(keyWords[0] ?? '');
-    keywordPoints = at >= 0 && at < 30 ? 30 : 25;
+    // Match whole words, so "art" is not found inside "Start".
+    const at = ` ${words(title).join(' ')} `.indexOf(` ${keyWords.join(' ')} `);
+    keywordPoints = at < 30 ? 30 : 25;
     if (keywordPoints < 30) notes.push('Move the keyword closer to the start.');
   } else {
     const covered = keyWords.filter((w) => titleWords.has(w)).length / Math.max(1, keyWords.length);

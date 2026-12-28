@@ -33,7 +33,7 @@ export function registerVideoTools(server: McpServer, yt: YouTubeClient): void {
       region: region.optional(),
       language: z.string().regex(/^[a-z]{2}$/).optional().describe('Preferred language, e.g. en'),
       sort: z.enum(['relevance', 'date', 'views', 'rating']).default('relevance'),
-      limit: z.number().int().min(1).max(50).default(15),
+      limit: z.number().int().min(1).max(50).default(15).describe('Results per page. With length "shorts", every Short found on the page is returned'),
       page_token: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/).optional(),
     }),
     async (a) => {
@@ -52,7 +52,9 @@ export function registerVideoTools(server: McpServer, yt: YouTubeClient): void {
       });
       let videos = await yt.videos(found.ids);
       if (a.length === 'shorts') videos = videos.filter((v) => v.format === 'short');
-      return { videos: videos.slice(0, a.limit).map(videoRow), next_page_token: found.nextPageToken, note: UNTRUSTED };
+      // The next page token skips this whole page, so cutting Shorts to `limit` would lose the rest for good.
+      if (a.length !== 'shorts') videos = videos.slice(0, a.limit);
+      return { videos: videos.map(videoRow), next_page_token: found.nextPageToken, note: UNTRUSTED };
     });
 
   tool(server, yt, 'get_comments', 'Get comments',

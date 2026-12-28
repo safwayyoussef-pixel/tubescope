@@ -92,6 +92,7 @@ test('title scoring and patterns', () => {
   assert.ok(good.score_estimate > bad.score_estimate + 30);
   assert.ok(good.score_estimate <= 100 && bad.score_estimate >= 0);
   assert.equal(titlePatterns(top).share_with_number, 0.67);
+  assert.equal(scoreTitle('Start here if you want to learn about art', 'art', top).breakdown.keyword, '25/30', 'late keyword is not matched inside "Start"');
   assert.equal(titlePatterns([]).median_title_characters, 0);
 });
 

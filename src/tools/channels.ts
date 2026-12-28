@@ -9,7 +9,7 @@ export function registerChannelTools(server: McpServer, yt: YouTubeClient): void
     'Search YouTube channels by name, niche or keyword. An @handle, URL or channel ID is looked up directly without using a search call. Otherwise costs 1 of the 100 daily search calls.',
     z.object({ query: keywordInput, limit: z.number().int().min(1).max(25).default(10), region: region.optional() }),
     async ({ query, limit, region }) => {
-      if (/^(@|UC[A-Za-z0-9_-]{22}$|(https?:\/\/)?(www\.)?youtube\.com\/)/.test(query)) {
+      if (/^(@|UC[A-Za-z0-9_-]{22}$|(https?:\/\/)?(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\/)/.test(query)) {
         return { channels: [channelRow(await yt.resolveChannel(query))], used_search: false };
       }
       const found = await yt.search({ type: 'channel', q: query, maxResults: String(limit), regionCode: region });
