@@ -34,14 +34,20 @@ export class Extras {
     this.used[kind]++;
   }
 
-  private async post(service: string, url: string, headers: Record<string, string>, body: unknown): Promise<any> {
+  private async post(service: string, url: string, headers: Record<string, string>, body: unknown, timeoutMs = 60_000): Promise<any> {
     let response: Response;
     try {
-      response = await this.fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) });
-    } catch {
+      response = await this.fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+    } catch (error) {
+      const slow = (error as Error)?.name === 'TimeoutError';
+      console.error(`${service} request failed: ${slow ? 'timed out' : 'network error'}`);
+      if (slow) throw new ExternalError(`${service} took too long to answer. Try again with a shorter request.`);
       throw new ExternalError(`Could not reach ${service}. Try again.`);
     }
-    if (response.status === 401 || response.status === 403) throw new ExternalError(`${service} rejected the API key. Check the variable in Railway.`);
+    if (!response.ok) console.error(`${service} returned HTTP ${response.status}`);
+    // Google reports a wrong key as 400, not 401.
+    const badKey = response.status === 400 && (await response.text().catch(() => '')).includes('API_KEY_INVALID');
+    if (badKey || response.status === 401 || response.status === 403) throw new ExternalError(`${service} rejected the API key. Check the variable in Railway.`);
     if (response.status === 429 || response.status === 432 || response.status === 433) throw new ExternalError(`${service} says the usage limit is reached.`);
     if (response.status === 404 && service === 'Gemini') throw new ExternalError('Gemini model not found. Set the GEMINI_MODEL variable to a current model name.');
     if (!response.ok) throw new ExternalError(`${service} returned error ${response.status}.`);
@@ -67,7 +73,9 @@ export class Extras {
   async askGemini(prompt: string): Promise<{ model: string; answer: string }> {
     const model = this.keys.geminiModel || 'gemini-3.8-flash';
     this.spend('gemini', this.keys.geminiDailyLimit ?? 50);
-    const data = await this.post('Gemini', `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': this.keys.geminiApiKey! }, { contents: [{ parts: [{ text: prompt }] }] });
+    // Deep thinking can outlast the 60 seconds AI apps wait for a tool, so keep it low.
+    const generationConfig = /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : undefined;
+    const data = await this.post('Gemini', `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': this.keys.geminiApiKey! }, { contents: [{ parts: [{ text: prompt }] }], generationConfig }, 50_000);
     const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
     const answer = parts.filter((p) => !p?.thought).map((p) => String(p?.text ?? '')).join('').trim();
     if (!answer) throw new ExternalError('Gemini returned no text, possibly because it blocked the request.');
