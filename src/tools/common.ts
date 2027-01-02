@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { ageDays, engagementRate, round } from '../analysis.js';
+import { ExternalError } from '../extras.js';
 import { QuotaError } from '../quota.js';
 import { YouTubeError, type Channel, type Video, type YouTubeClient } from '../youtube.js';
 
@@ -30,7 +31,7 @@ export function tool<S extends z.ZodObject>(
         const body = { ...data, quota_remaining: { search_calls: q.search_calls.remaining, units: q.other_units.remaining } };
         return { content: [{ type: 'text' as const, text: JSON.stringify(body) }] };
       } catch (error) {
-        const known = error instanceof YouTubeError || error instanceof QuotaError;
+        const known = error instanceof YouTubeError || error instanceof QuotaError || error instanceof ExternalError;
         if (!known) console.error(`tool ${name} failed:`, error instanceof Error ? error.message : 'unknown error');
         return { isError: true, content: [{ type: 'text' as const, text: known ? (error as Error).message : 'The tool failed unexpectedly. Check the server logs.' }] };
       }

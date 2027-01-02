@@ -40,6 +40,13 @@ Never put your API key or token in any file in the repository.
 
 Railway detects Node.js and runs the install, build and start steps itself. No `railway.json` is included because Railway has deprecated that file.
 
+### Optional: web search and Gemini
+Add either or both in **Variables**. A tool appears only when its key is set.
+- `TAVILY_API_KEY` adds `web_search` (default 30 searches a day, change with `WEB_SEARCH_DAILY_LIMIT`)
+- `GEMINI_API_KEY` adds `ask_gemini` (default 50 requests a day, change with `GEMINI_DAILY_LIMIT`; model with `GEMINI_MODEL`)
+
+Deploy, then remove and re-add the connector if the new tools do not show.
+
 ## 5. Connect
 Your private server URL is:
 

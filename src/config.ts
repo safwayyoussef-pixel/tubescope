@@ -6,6 +6,12 @@ export interface Config {
   allowedOrigins: string[];
   searchDailyLimit: number;
   unitsDailyLimit: number;
+  /** Optional: web search and Gemini stay off when these are empty. */
+  tavilyApiKey: string;
+  geminiApiKey: string;
+  geminiModel: string;
+  webSearchDailyLimit: number;
+  geminiDailyLimit: number;
 }
 
 const DEFAULT_ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com', 'https://chat.openai.com'];
@@ -32,5 +38,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedOrigins: [...DEFAULT_ORIGINS, ...extra],
     searchDailyLimit: int(env.SEARCH_DAILY_LIMIT, 100, 'SEARCH_DAILY_LIMIT'),
     unitsDailyLimit: int(env.UNITS_DAILY_LIMIT, 10_000, 'UNITS_DAILY_LIMIT'),
+    tavilyApiKey: env.TAVILY_API_KEY?.trim() ?? '',
+    geminiApiKey: env.GEMINI_API_KEY?.trim() ?? '',
+    geminiModel: env.GEMINI_MODEL?.trim() ?? '',
+    webSearchDailyLimit: int(env.WEB_SEARCH_DAILY_LIMIT, 30, 'WEB_SEARCH_DAILY_LIMIT'),
+    geminiDailyLimit: int(env.GEMINI_DAILY_LIMIT, 50, 'GEMINI_DAILY_LIMIT'),
   };
 }

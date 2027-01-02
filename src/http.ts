@@ -4,6 +4,7 @@ import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { Config } from './config.js';
 import { FAVICON_ICO, FAVICON_PNG, HOME_PAGE } from './favicon.js';
+import type { Extras } from './extras.js';
 import { buildServer } from './server.js';
 import type { YouTubeClient } from './youtube.js';
 
@@ -47,8 +48,8 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
   return size > MAX_BODY ? null : Buffer.concat(chunks).toString('utf8');
 }
 
-export function createHttpServer(config: Config, yt: YouTubeClient): Server {
-  const handler = createMcpHandler(() => buildServer(yt), { onerror: (e) => console.error('mcp:', e.message) });
+export function createHttpServer(config: Config, yt: YouTubeClient, extras?: Extras): Server {
+  const handler = createMcpHandler(() => buildServer(yt, extras), { onerror: (e) => console.error('mcp:', e.message) });
   const node = toNodeHandler(handler);
   const expected = digest(config.authToken);
   const failures = limiter(20);
