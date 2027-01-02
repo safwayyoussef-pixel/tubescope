@@ -32,8 +32,13 @@ test('gemini returns only the answer text and explains a bad key', async () => {
   assert.deepEqual(await x.askGemini('ideas please'), { model: 'gemini-3.8-flash', answer: 'Three ideas' });
   assert.equal(requests.at(-1)!.headers['x-goog-api-key'], 'gk');
   assert.ok(!requests.at(-1)!.url.includes('gk'));
+  assert.equal(requests.at(-1)!.body.generationConfig.thinkingConfig.thinkingLevel, 'low');
   const bad = new Extras({ geminiApiKey: 'gk' }, (async () => new Response('', { status: 403 })) as typeof fetch);
   await assert.rejects(bad.askGemini('hi there'), (e: Error) => e instanceof ExternalError && /rejected the API key/.test(e.message));
+  const invalid = new Extras({ geminiApiKey: 'gk' }, (async () => new Response('{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}', { status: 400 })) as typeof fetch);
+  await assert.rejects(invalid.askGemini('hi there'), /rejected the API key/);
+  const slow = new Extras({ geminiApiKey: 'gk' }, (async () => { throw new DOMException('timed out', 'TimeoutError'); }) as typeof fetch);
+  await assert.rejects(slow.askGemini('hi there'), /took too long/);
 });
 
 async function toolNames(extras: Extras): Promise<string[]> {
